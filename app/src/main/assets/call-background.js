@@ -1,11 +1,13 @@
 (function () {
     "use strict";
 
-    if (window.__XR_HASAN_CALL_BG_ACTIVE__) return;
-    window.__XR_HASAN_CALL_BG_ACTIVE__ = true;
+    if (window.__XR_ROCKY_AUTO_CALL_BG__) return;
+    window.__XR_ROCKY_AUTO_CALL_BG__ = true;
 
-    // ১. পুরো অ্যাপে মোবাইল ফোনের ভিউপোর্ট ঠিক রাখা
-    function enforceViewport() {
+    var isMutatingDom = false;
+
+    // ১. মোবাইল ফোনের ভিউপোর্ট ফোর্স করা (যেন পিসি লেআউট জুম আউট হয়ে না আসে)
+    function enforceMobileViewport() {
         var head = document.head || document.documentElement;
         if (!head) return;
 
@@ -16,87 +18,101 @@
             head.appendChild(meta);
         }
 
-        var targetContent = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
+        var targetContent = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover";
         if (meta.getAttribute("content") !== targetContent) {
             meta.setAttribute("content", targetContent);
         }
     }
 
-    // ২. অটো ব্যাকগ্রাউন্ড ও অ্যান্ড্রয়েড মোবাইল কল লিস্টের CSS ইনজেক্ট করা
+    // ২. আকর্ষণীয় ২-কলামের Android মোবাইল কল লিস্ট ও অটো ব্যাকগ্রাউন্ড CSS
     function injectStyles() {
-        if (document.getElementById("xr-hasan-call-style")) return;
+        if (document.getElementById("xr-rocky-call-style")) return;
 
         var style = document.createElement("style");
-        style.id = "xr-hasan-call-style";
+        style.id = "xr-rocky-call-style";
         style.textContent = `
-            html, body {
-                max-width: 100vw !important;
-                overflow-x: hidden !important;
+            @keyframes xrRingPulse {
+                0%, 100% {
+                    box-shadow: 0 0 12px rgba(24, 224, 148, 0.78), 0 0 24px rgba(0, 212, 255, 0.32);
+                }
+                50% {
+                    box-shadow: 0 0 18px rgba(24, 224, 148, 0.98), 0 0 32px rgba(0, 212, 255, 0.52);
+                }
             }
 
-            /* শুধুমাত্র কলে উঠলেই ফুল ডার্ক ব্যাকগ্রাউন্ড ও মোবাইল ফ্রেম অ্যাক্টিভ হবে */
             html.xr-in-call,
             html.xr-in-call body {
-                background: radial-gradient(circle at 25% 15%, #182238 0%, #0b0e14 60%, #05070b 100%) !important;
-                background-color: #0b0e14 !important;
+                background: radial-gradient(circle at 50% 0%, #141b2d 0%, #07090e 65%, #000000 100%) !important;
+                background-color: #000000 !important;
                 width: 100% !important;
                 max-width: 100vw !important;
                 overflow-x: hidden !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
 
+            /* কলের মেইন কন্টেইনার পুরো মোবাইল স্ক্রিনে ফিট রাখা */
             html.xr-in-call [role="main"],
             html.xr-in-call [role="dialog"] {
+                width: 100% !important;
                 max-width: 100vw !important;
                 min-width: 0 !important;
-                width: 100% !important;
+                left: 0 !important;
+                right: 0 !important;
                 background-color: transparent !important;
                 box-sizing: border-box !important;
             }
 
-            @media (max-width: 768px) {
-                div[role="banner"], div[role="navigation"] {
-                    max-width: 100vw !important;
-                }
-            }
-
-            /* পিসির রো-র‍্যাপার ভেঙে এক গ্রিডে আনার জন্য */
+            /* পিসির আলাদা রো বা র‍্যাপার ভেঙে এক গ্রিডে মার্জ করা */
             html.xr-in-call .xr-call-row-unwrap {
                 display: contents !important;
+                width: auto !important;
+                height: auto !important;
+                max-width: none !important;
+                max-height: none !important;
             }
 
-            /* অ্যান্ড্রয়েড মোবাইল ফোনের মতো ২-কলামের কল লিস্ট গ্রিড */
+            /* ছবির মতো ঠিক ২ কলামের (2-Column) মোবাইল কল লিস্ট গ্রিড */
             html.xr-in-call .xr-call-grid-active {
                 position: relative !important;
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-                grid-auto-rows: minmax(168px, auto) !important;
-                gap: 8px !important;
-                padding: 10px 8px 96px 8px !important;
+                grid-auto-rows: auto !important;
+                gap: 7px !important;
+                padding: 10px 8px 104px 8px !important;
                 margin: 0 auto !important;
                 width: 100% !important;
                 max-width: 100vw !important;
                 min-width: 0 !important;
                 height: auto !important;
-                max-height: calc(100vh - 80px) !important;
+                max-height: calc(100vh - 76px) !important;
                 box-sizing: border-box !important;
                 align-content: start !important;
                 justify-items: stretch !important;
+                align-items: stretch !important;
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
                 -webkit-overflow-scrolling: touch !important;
+                scrollbar-width: none !important;
                 transform: none !important;
+                inset: auto !important;
             }
 
-            /* ১-টু-১ কলে শুধু ১ জন রিমোট মেম্বার থাকলে পুরো স্ক্রিনজুড়ে সুন্দর কার্ড */
+            html.xr-in-call .xr-call-grid-active::-webkit-scrollbar {
+                display: none !important;
+            }
+
+            /* ১-টু-১ কলে শুধু ১ জন থাকলে ফুল-উইথ প্রিমিয়াম কার্ড */
             html.xr-in-call .xr-call-grid-active.xr-single-tile {
                 grid-template-columns: minmax(0, 1fr) !important;
             }
 
             html.xr-in-call .xr-call-grid-active.xr-single-tile > .xr-call-tile {
-                min-height: 280px !important;
+                aspect-ratio: 3 / 4 !important;
+                min-height: 300px !important;
             }
 
-            /* প্রতিটি পার্টিসিপেন্টের মোবাইল কল টাইল (পিসির পজিশন রিসেটসহ) */
+            /* প্রতিটি পার্টিসিপেন্টের টাইল (পিসির পজিশন, সাইজ ও ট্রান্সফর্ম সম্পূর্ণ রিসেট) */
             html.xr-in-call .xr-call-tile {
                 position: relative !important;
                 top: auto !important;
@@ -105,11 +121,8 @@
                 bottom: auto !important;
                 inset: auto !important;
                 transform: none !important;
-                border-radius: 18px !important;
-                overflow: hidden !important;
-                background-color: #131720 !important;
-                border: 1px solid rgba(255, 255, 255, 0.14) !important;
-                min-height: 168px !important;
+                aspect-ratio: 1 / 1.04 !important;
+                min-height: 156px !important;
                 min-width: 0 !important;
                 width: 100% !important;
                 height: auto !important;
@@ -117,38 +130,41 @@
                 max-height: none !important;
                 flex: none !important;
                 margin: 0 !important;
+                padding: 0 !important;
+                border-radius: 16px !important;
+                overflow: hidden !important;
+                background-color: #10141e !important;
+                border: 1px solid rgba(255, 255, 255, 0.16) !important;
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
                 justify-content: center !important;
                 box-sizing: border-box !important;
-                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48) !important;
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6) !important;
             }
 
-            /* প্রতিটি মেম্বারের নিজস্ব অটো কল ব্যাকগ্রাউন্ড ওয়ালপেপার */
+            /* প্রতিটি মেম্বারের প্রোফাইল ছবি অটো ব্যাকগ্রাউন্ড ওয়ালপেপার হিসেবে */
             .xr-bg-wallpaper {
                 position: absolute !important;
-                top: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                bottom: 0 !important;
+                inset: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
                 background-size: cover !important;
                 background-position: center center !important;
                 background-repeat: no-repeat !important;
-                filter: blur(1.5px) brightness(0.68) contrast(1.08) !important;
-                transform: scale(1.08) !important;
+                filter: brightness(0.84) contrast(1.07) saturate(1.12) !important;
+                transform: scale(1.03) !important;
                 z-index: 0 !important;
                 pointer-events: none !important;
             }
 
-            /* নামের লেখা পরিষ্কার দেখানোর জন্য নিচে হালকা ডার্ক শেড */
+            /* ব্যাকগ্রাউন্ডের ওপর হালকা প্রিমিয়াম ভিনিয়েট ও নিচের নাম পড়ার শেড */
             .xr-bg-wallpaper::after {
                 content: "" !important;
                 position: absolute !important;
                 inset: 0 !important;
-                background: linear-gradient(to top, rgba(5, 8, 15, 0.85) 0%, rgba(5, 8, 15, 0.15) 55%, rgba(5, 8, 15, 0.35) 100%) !important;
+                background: radial-gradient(circle at center, rgba(0, 0, 0, 0.08) 35%, rgba(0, 0, 0, 0.45) 100%),
+                            linear-gradient(to top, rgba(4, 7, 14, 0.86) 0%, rgba(4, 7, 14, 0.18) 45%, rgba(4, 7, 14, 0.25) 100%) !important;
             }
 
             html.xr-in-call .xr-call-tile > *:not(.xr-bg-wallpaper) {
@@ -156,26 +172,32 @@
                 z-index: 2 !important;
             }
 
-            /* ভিডিও অন করলে ব্যাকগ্রাউন্ডের ওপর ফুল কভার হবে */
+            /* ভিডিও অন করলে ব্যাকগ্রাউন্ডের ওপর পুরো কার্ড জুড়ে ভিডিও চলবে */
             html.xr-in-call .xr-call-tile video {
                 position: absolute !important;
-                top: 0 !important;
-                left: 0 !important;
+                inset: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
                 object-fit: cover !important;
                 z-index: 1 !important;
             }
 
-            /* প্রোফাইল অ্যাভাটারে সবুজ গ্লোয়িং রিং */
+            /* মাঝখানের গোল প্রোফাইল অ্যাভাটারে গ্লোয়িং রিং */
             .xr-avatar-ring {
-                border: 3px solid #18e094 !important;
-                box-shadow: 0 0 14px rgba(24, 224, 148, 0.82) !important;
                 border-radius: 50% !important;
+                border: 2.5px solid #18e094 !important;
                 background-color: #0b0e14 !important;
+                animation: xrRingPulse 2.8s ease-in-out infinite !important;
+                box-sizing: border-box !important;
             }
 
-            /* কলের ভেতরে 'Participants' বা মেম্বার লিস্ট প্যানেল ওপেন করলে মোবাইলের মতো দেখাবে */
+            /* টাইলের ভেতরের নাম ও ব্যাজ স্পষ্ট রাখা */
+            html.xr-in-call .xr-call-tile span,
+            html.xr-in-call .xr-call-tile div {
+                text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+            }
+
+            /* মেম্বার লিস্ট প্যানেল ওপেন করলে মোবাইল ফিট রাখা */
             html.xr-in-call .xr-mobile-list-panel {
                 display: flex !important;
                 flex-direction: column !important;
@@ -188,17 +210,20 @@
                 box-sizing: border-box !important;
             }
 
-            /* নিচের কল কন্ট্রোল বার (Mute/End Call) মোবাইলের নিচে সুন্দরভাবে ফিট রাখা */
+            /* নিচের কল কন্ট্রোল বার (Mute / Video / End Call) সুন্দর ডার্ক গ্লাস ফিট */
             html.xr-in-call .xr-call-controls-bar {
-                max-width: 100vw !important;
+                max-width: calc(100vw - 16px) !important;
+                border-radius: 28px !important;
+                backdrop-filter: blur(12px) !important;
+                -webkit-backdrop-filter: blur(12px) !important;
                 box-sizing: border-box !important;
-                z-index: 50 !important;
+                z-index: 60 !important;
             }
         `;
         (document.head || document.documentElement).appendChild(style);
     }
 
-    // ৩. ইউজার কলে আছে কি না তা ইংরেজি, বাংলা ও URL থেকে নিশ্চিত হওয়া
+    // ৩. ইউজার আসলেই কলে আছে কি না তা নিশ্চিত হওয়া (সাধারণ চ্যাটে ভুল করে চালু হবে না)
     function isCallScreenActive() {
         var href = (window.location.href || "").toLowerCase();
         if (
@@ -209,32 +234,41 @@
             return true;
         }
 
-        var selectors = [
+        var activeCallSelectors = [
             '[aria-label*="Leave call" i]',
             '[aria-label*="End call" i]',
-            '[aria-label*="Decline" i]',
+            '[aria-label*="Hang up" i]',
             '[aria-label*="Call controls" i]',
-            '[aria-label*="Mute" i]',
-            '[aria-label*="Unmute" i]',
+            '[aria-label*="Mute microphone" i]',
+            '[aria-label*="Unmute microphone" i]',
             '[aria-label*="Turn off video" i]',
             '[aria-label*="Turn on video" i]',
+            '[aria-label*="Turn off camera" i]',
+            '[aria-label*="Turn on camera" i]',
             '[aria-label*="কল শেষ" i]',
             '[aria-label*="কল ছেড়ে" i]',
-            '[aria-label*="মিউট" i]',
-            '[aria-label*="ভিডিও" i]',
-            '[data-testid*="call" i]'
+            '[aria-label*="কল কাটুন" i]',
+            '[aria-label*="মাইক্রোফোন" i]',
+            '[aria-label*="ক্যামেরা বন্ধ" i]',
+            '[aria-label*="ক্যামেরা চালু" i]'
         ];
 
-        for (var i = 0; i < selectors.length; i++) {
-            if (document.querySelector(selectors[i])) return true;
+        for (var i = 0; i < activeCallSelectors.length; i++) {
+            var el = document.querySelector(activeCallSelectors[i]);
+            if (el) {
+                var label = (el.getAttribute("aria-label") || "").toLowerCase();
+                if (label.indexOf("start") === -1 && label.indexOf("শুরু") === -1) {
+                    return true;
+                }
+            }
         }
         return false;
     }
 
-    // ৪. কলের মেইন এরিয়া খুঁজে বের করা (যেন সাধারণ চ্যাট লিস্টে কোনো প্রভাব না পড়ে)
+    // ৪. কলের মেইন এরিয়া খুঁজে বের করা
     function findCallRoot() {
         var callControl = document.querySelector(
-            '[aria-label*="Leave call" i], [aria-label*="End call" i], [aria-label*="Call controls" i], [aria-label*="কল শেষ" i], [aria-label*="কল ছেড়ে" i]'
+            '[aria-label*="Leave call" i], [aria-label*="End call" i], [aria-label*="Hang up" i], [aria-label*="Call controls" i], [aria-label*="কল শেষ" i], [aria-label*="কল ছেড়ে" i], [aria-label*="কল কাটুন" i]'
         );
 
         if (callControl) {
@@ -253,7 +287,7 @@
         return document.querySelector('[role="dialog"]') || document.querySelector('[role="main"]') || document.body;
     }
 
-    // ৫. ইমোজি বা আইকন বাদ দিয়ে আসল প্রোফাইল ছবির লিংক বের করা
+    // ৫. ইমোজি বা ছোট আইকন বাদ দিয়ে আসল প্রোফাইল ছবি শনাক্ত করা
     function isValidProfileImg(img) {
         if (!img || !img.src) return false;
         var src = img.src;
@@ -261,7 +295,7 @@
         if (src.indexOf("emoji") !== -1 || src.indexOf("/images/emoji") !== -1) return false;
 
         var rect = img.getBoundingClientRect();
-        if ((rect.width > 0 && rect.width < 22) || (rect.height > 0 && rect.height < 22)) {
+        if ((rect.width > 0 && rect.width < 24) || (rect.height > 0 && rect.height < 24)) {
             if (src.indexOf("fbcdn") === -1) return false;
         }
         return true;
@@ -296,7 +330,11 @@
 
     function isIgnoredElement(el) {
         if (!el) return true;
-        if (el.closest('header, nav, [role="navigation"], [role="toolbar"], [aria-label*="Chats" i], [aria-label*="Conversation" i], [aria-label*="Threads" i], [contenteditable="true"]')) {
+        if (
+            el.closest(
+                'header, nav, [role="navigation"], [role="toolbar"], [aria-label*="Call controls" i], [aria-label*="Chats" i], [aria-label*="Conversation" i], [aria-label*="Threads" i], [contenteditable="true"]'
+            )
+        ) {
             return true;
         }
         return false;
@@ -312,11 +350,15 @@
         return null;
     }
 
+    // ৬. প্রতিটি টাইলে অটো ব্যাকগ্রাউন্ড ও গ্লোয়িং অ্যাভাটার সেট করা
     function applyTileDecoration(tile) {
-        tile.classList.add("xr-call-tile");
+        if (!tile.classList.contains("xr-call-tile")) {
+            tile.classList.add("xr-call-tile");
+        }
 
         var bgUrl = extractImageUrl(tile);
         var bgDiv = findDirectWallpaperChild(tile);
+
         if (!bgDiv) {
             bgDiv = document.createElement("div");
             bgDiv.className = "xr-bg-wallpaper";
@@ -327,24 +369,71 @@
             var expectedBg = 'url("' + bgUrl + '")';
             if (bgDiv.style.backgroundImage !== expectedBg) {
                 bgDiv.style.backgroundImage = expectedBg;
-                bgDiv.style.backgroundColor = "#131720";
+                bgDiv.style.backgroundColor = "#10141e";
             }
         } else if (!bgDiv.style.backgroundImage && !bgDiv.style.background) {
-            bgDiv.style.background = "linear-gradient(145deg, #1b273d 0%, #0d121d 100%)";
+            bgDiv.style.background = "linear-gradient(145deg, #1b2842 0%, #0b0f19 100%)";
         }
 
         var avatarImgs = tile.querySelectorAll("img");
         for (var i = 0; i < avatarImgs.length; i++) {
             if (isValidProfileImg(avatarImgs[i])) {
-                avatarImgs[i].classList.add("xr-avatar-ring");
+                if (!avatarImgs[i].classList.contains("xr-avatar-ring")) {
+                    avatarImgs[i].classList.add("xr-avatar-ring");
+                }
+            }
+        }
+
+        var svgAvatars = tile.querySelectorAll("svg");
+        for (var s = 0; s < svgAvatars.length; s++) {
+            if (svgAvatars[s].querySelector("image")) {
+                var sRect = svgAvatars[s].getBoundingClientRect();
+                if (sRect.width >= 30 && sRect.height >= 30 && !svgAvatars[s].classList.contains("xr-avatar-ring")) {
+                    svgAvatars[s].classList.add("xr-avatar-ring");
+                }
             }
         }
     }
 
-    // ৬. কলের মূল লেআউট ও মোবাইল কল লিস্ট সাজানো
+    // পিসির ইনলাইন পজিশন/সাইজ স্টাইল পরিষ্কার করা যাতে ২-কলাম গ্রিড ভাঙতে না পারে
+    function findParticipantTile(mediaEl, callRoot) {
+        var candidate = null;
+        var current = mediaEl.parentElement;
+
+        for (var step = 0; step < 7 && current && current !== callRoot; step++) {
+            if (current.classList && current.classList.contains("xr-call-controls-bar")) break;
+            if (isIgnoredElement(current)) break;
+
+            var rect = current.getBoundingClientRect();
+            if (rect.width >= 75 && rect.height >= 75) {
+                // যদি এর ভেতরে ১টির বেশি মানুষের আলাদা মিডিয়া থাকে, তাহলে আগেরটাই আসল টাইল
+                var innerVideos = current.querySelectorAll("video").length;
+                var innerAvatars = 0;
+                var imgs = current.querySelectorAll("img");
+                for (var i = 0; i < imgs.length; i++) {
+                    if (isValidProfileImg(imgs[i])) innerAvatars++;
+                }
+                if (innerAvatars === 0) {
+                    innerAvatars = current.querySelectorAll("svg image").length;
+                }
+
+                if (innerVideos > 1 || innerAvatars > 1) {
+                    break;
+                }
+                candidate = current;
+            }
+            current = current.parentElement;
+        }
+        return candidate;
+    }
+
+    // ৭. কলের মূল লেআউট ও ২-কলামের মোবাইল গ্রিড সাজানো
     function enhanceCallLayout() {
+        if (isMutatingDom) return;
+        isMutatingDom = true;
+
         try {
-            enforceViewport();
+            enforceMobileViewport();
             injectStyles();
 
             var active = isCallScreenActive();
@@ -353,18 +442,20 @@
                 return;
             }
 
-            document.documentElement.classList.add("xr-in-call");
+            if (!document.documentElement.classList.contains("xr-in-call")) {
+                document.documentElement.classList.add("xr-in-call");
+            }
 
             var callRoot = findCallRoot();
             if (!callRoot) return;
 
-            // কন্ট্রোল বার সুরক্ষিত রাখা
+            // কলের কন্ট্রোল বার আলাদা রাখা
             var toolbars = callRoot.querySelectorAll('[role="toolbar"], [aria-label*="Call controls" i]');
             for (var t = 0; t < toolbars.length; t++) {
                 toolbars[t].classList.add("xr-call-controls-bar");
             }
 
-            // মেম্বার লিস্ট (যদি লিস্ট ভিউ থাকে) মোবাইলের মতো ভার্টিক্যাল করা
+            // মেম্বার লিস্ট ভিউ থাকলে মোবাইল ফিট রাখা
             var lists = callRoot.querySelectorAll('[role="list"]');
             for (var l = 0; l < lists.length; l++) {
                 if (!isIgnoredElement(lists[l])) {
@@ -372,7 +463,7 @@
                 }
             }
 
-            // পার্টিসিপেন্ট টাইল খুঁজে বের করা
+            // সব পার্টিসিপেন্টের ছবি/ভিডিও খুঁজে বের করা
             var mediaEls = callRoot.querySelectorAll('img[src*="fbcdn"], img[alt], video, svg image');
             var parentMap = new Map();
 
@@ -381,25 +472,11 @@
                 if (isIgnoredElement(el)) continue;
                 if (el.tagName === "IMG" && !isValidProfileImg(el)) continue;
 
-                var rect = el.getBoundingClientRect();
+                var rectEl = el.tagName.toLowerCase() === "image" ? el.closest("svg") || el : el;
+                var rect = rectEl.getBoundingClientRect();
                 if (rect.width < 26 || rect.height < 26) continue;
 
-                // নিচ থেকে উপরে গিয়ে আসল পার্টিসিপেন্ট কার্ড খোঁজা
-                var chosenTile = null;
-                var current = el.parentElement;
-                for (var step = 0; step < 6 && current && current !== callRoot; step++) {
-                    if (current.classList && current.classList.contains("xr-call-controls-bar")) break;
-                    var cRect = current.getBoundingClientRect();
-                    if (cRect.width >= 85 && cRect.height >= 85) {
-                        chosenTile = current;
-                        // যদি এর প্যারেন্ট পুরো স্ক্রিন বা গ্রিড হয়, তাহলে এটাই আসল টাইল
-                        if (current.parentElement && current.parentElement.children.length >= 2) {
-                            break;
-                        }
-                    }
-                    current = current.parentElement;
-                }
-
+                var chosenTile = findParticipantTile(rectEl, callRoot);
                 if (chosenTile && chosenTile.parentElement && !isIgnoredElement(chosenTile)) {
                     var parent = chosenTile.parentElement;
                     if (!parentMap.has(parent)) {
@@ -409,7 +486,7 @@
                 }
             }
 
-            // যদি মেসেঞ্জার পিসির মতো টাইলগুলোকে ২-৩টা আলাদা row div-এ ভাগ করে, তাহলে এক গ্রিডে মার্জ করা
+            // পিসির একাধিক Row থাকলে সেগুলোকে ভেঙে একক ২-কলাম গ্রিডে রূপান্তর করা
             var multiTileParents = [];
             parentMap.forEach(function (tilesSet, parent) {
                 if (tilesSet.size >= 1) {
@@ -418,7 +495,6 @@
             });
 
             if (multiTileParents.length > 1) {
-                // চেক করি প্যারেন্টগুলো একই গ্র্যান্ডপ্যারেন্টের ভেতরে রো কি না
                 var grandMap = new Map();
                 for (var m = 0; m < multiTileParents.length; m++) {
                     var p = multiTileParents[m].parent;
@@ -444,7 +520,7 @@
                 });
             }
 
-            // সাধারণ সরাসরি গ্রিড প্যারেন্টগুলোর জন্য
+            // সরাসরি গ্রিড কন্টেইনারগুলোর জন্য ২-কলাম গ্রিড অ্যাক্টিভ করা
             parentMap.forEach(function (tilesSet, gridParent) {
                 if (gridParent.classList.contains("xr-call-row-unwrap")) return;
                 if (tilesSet.size >= 2 || (tilesSet.size === 1 && callRoot.querySelector("video"))) {
@@ -461,17 +537,21 @@
                 }
             });
         } catch (err) {
-            // কোনো এরর হলেও যেন অ্যাপের কল স্ক্রিন ক্র্যাশ না করে
+            // এরর হলে যেন কল ডিসকানেক্ট বা স্ক্রিন ক্র্যাশ না করে
+        } finally {
+            setTimeout(function () {
+                isMutatingDom = false;
+            }, 60);
         }
     }
 
     var observerTimer = null;
     var observer = new MutationObserver(function () {
-        if (observerTimer) return;
+        if (isMutatingDom || observerTimer) return;
         observerTimer = setTimeout(function () {
             observerTimer = null;
             enhanceCallLayout();
-        }, 200);
+        }, 180);
     });
 
     if (document.documentElement) {
@@ -479,6 +559,6 @@
     }
 
     window.addEventListener("resize", enhanceCallLayout);
-    setInterval(enhanceCallLayout, 1000);
+    setInterval(enhanceCallLayout, 900);
     enhanceCallLayout();
 })();
