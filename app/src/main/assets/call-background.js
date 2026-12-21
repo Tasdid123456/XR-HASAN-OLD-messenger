@@ -5,15 +5,13 @@
     window.__XR_ROCKY_AUTO_CALL_BG__ = true;
 
     var isMutatingDom = false;
-    var isSpeakerOn = true;
-    var toastTimer = null;
     var wallpaperCache = new WeakMap();
 
     var FALLBACK_GRADIENTS = [
-        "linear-gradient(145deg, #16325b 0%, #091224 100%)",
-        "linear-gradient(145deg, #12453b 0%, #071916 100%)",
-        "linear-gradient(145deg, #3b1d5e 0%, #150924 100%)",
-        "linear-gradient(145deg, #4f2238 0%, #1c0a13 100%)"
+        "linear-gradient(145deg, #1b2d4a 0%, #09101d 100%)",
+        "linear-gradient(145deg, #14443b 0%, #071614 100%)",
+        "linear-gradient(145deg, #3c1e5a 0%, #140822 100%)",
+        "linear-gradient(145deg, #4e2134 0%, #1a0912 100%)"
     ];
 
     function enforceMobileViewport() {
@@ -40,8 +38,8 @@
         style.id = "xr-rocky-call-style";
         style.textContent = [
             "@keyframes xrRingPulse {",
-            "  0%, 100% { box-shadow: 0 0 0 2px rgba(24, 224, 148, 0.85), 0 0 16px rgba(24, 224, 148, 0.55); }",
-            "  50% { box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.95), 0 0 24px rgba(24, 224, 148, 0.8); }",
+            "  0%, 100% { box-shadow: 0 0 0 2px rgba(24, 224, 148, 0.9), 0 0 16px rgba(24, 224, 148, 0.55); }",
+            "  50% { box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.95), 0 0 24px rgba(24, 224, 148, 0.85); }",
             "}",
 
             "html.xr-in-call, html.xr-in-call body {",
@@ -69,21 +67,24 @@
             "  box-sizing: border-box !important;",
             "}",
 
-            "html.xr-in-call .xr-call-row-unwrap {",
+            "html.xr-in-call .xr-pc-row-reset {",
             "  display: contents !important;",
             "  position: static !important;",
             "  transform: none !important;",
+            "  width: auto !important;",
+            "  height: auto !important;",
+            "  max-width: none !important;",
             "}",
 
-            /* নেস্টেড গ্রিড প্রতিরোধ: শুধু বাইরের গ্রিড কন্টেইনারই গ্রিড হবে */
-            "html.xr-in-call .xr-call-grid-active:not(.xr-call-tile):not(.xr-call-tile *) {",
+            "html.xr-in-call .xr-call-grid-active {",
             "  position: relative !important;",
             "  inset: auto !important;",
             "  transform: none !important;",
             "  display: grid !important;",
             "  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;",
-            "  gap: 8px !important;",
-            "  padding: 56px 8px 136px 8px !important;",
+            "  grid-auto-flow: row !important;",
+            "  gap: 6px !important;",
+            "  padding: 56px 6px 96px 6px !important;",
             "  margin: 0 auto !important;",
             "  width: 100% !important;",
             "  max-width: 100vw !important;",
@@ -95,28 +96,20 @@
             "  -webkit-overflow-scrolling: touch !important;",
             "}",
 
-            "html.xr-in-call .xr-call-grid-active.xr-single-tile {",
-            "  grid-template-columns: minmax(0, 1fr) !important;",
-            "}",
-
-            "html.xr-in-call .xr-call-grid-active:not(.xr-single-tile) > .xr-call-tile:last-child:nth-child(odd) {",
-            "  grid-column: 1 / -1 !important;",
-            "  aspect-ratio: 16 / 10 !important;",
-            "}",
-
             "html.xr-in-call .xr-call-tile {",
             "  position: relative !important;",
             "  inset: auto !important;",
             "  transform: none !important;",
             "  float: none !important;",
             "  flex: none !important;",
+            "  grid-column: auto !important;",
             "  width: 100% !important;",
             "  min-width: 0 !important;",
-            "  aspect-ratio: 1 / 1.06 !important;",
-            "  min-height: 164px !important;",
-            "  border-radius: 16px !important;",
+            "  aspect-ratio: 1 / 1.18 !important;",
+            "  min-height: 195px !important;",
+            "  border-radius: 14px !important;",
             "  overflow: hidden !important;",
-            "  background-color: #0d121d !important;",
+            "  background-color: #0c1019 !important;",
             "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
             "  display: flex !important;",
             "  flex-direction: column !important;",
@@ -125,7 +118,10 @@
             "  box-sizing: border-box !important;",
             "}",
 
-            /* কার্ডের ভেতরের সাব-র‍্যাপারগুলো গ্রিড/ওভারল্যাপ তৈরি করা থেকে বিরত রাখা */
+            "html.xr-in-call .xr-call-tile > div:not(.xr-bg-wallpaper):not(.xr-tile-footer) {",
+            "  background-color: transparent !important;",
+            "}",
+
             "html.xr-in-call .xr-call-tile .xr-call-grid-active {",
             "  display: flex !important;",
             "  padding: 0 !important;",
@@ -147,7 +143,7 @@
             "  background-position: center center !important;",
             "  background-repeat: no-repeat !important;",
             "  image-rendering: -webkit-optimize-contrast !important;",
-            "  filter: brightness(0.92) contrast(1.06) saturate(1.1) !important;",
+            "  filter: brightness(0.96) contrast(1.07) saturate(1.1) !important;",
             "  z-index: 0 !important;",
             "  pointer-events: none !important;",
             "}",
@@ -156,10 +152,10 @@
             "  content: '' !important;",
             "  position: absolute !important;",
             "  inset: 0 !important;",
-            "  background: linear-gradient(to top, rgba(3, 6, 12, 0.85) 0%, rgba(3, 6, 12, 0.14) 48%, rgba(3, 6, 12, 0.2) 100%) !important;",
+            "  background: linear-gradient(to top, rgba(3, 6, 12, 0.78) 0%, rgba(3, 6, 12, 0.06) 46%, rgba(3, 6, 12, 0.08) 100%) !important;",
             "}",
 
-            "html.xr-in-call .xr-call-tile > *:not(.xr-bg-wallpaper) {",
+            "html.xr-in-call .xr-call-tile > *:not(.xr-bg-wallpaper):not(.xr-tile-footer) {",
             "  position: relative !important;",
             "  z-index: 2 !important;",
             "}",
@@ -180,130 +176,57 @@
             "  animation: xrRingPulse 2.6s ease-in-out infinite !important;",
             "}",
 
+            ".xr-tile-footer {",
+            "  position: absolute !important;",
+            "  left: 6px !important;",
+            "  right: 6px !important;",
+            "  bottom: 6px !important;",
+            "  z-index: 4 !important;",
+            "  display: flex !important;",
+            "  align-items: center !important;",
+            "  justify-content: space-between !important;",
+            "  gap: 6px !important;",
+            "  padding: 5px 8px !important;",
+            "  border-radius: 8px !important;",
+            "  background: rgba(8, 12, 20, 0.84) !important;",
+            "  border: 1px solid rgba(255, 255, 255, 0.12) !important;",
+            "  pointer-events: none !important;",
+            "}",
+
+            ".xr-tile-name {",
+            "  color: #ffffff !important;",
+            "  font-family: system-ui, -apple-system, sans-serif !important;",
+            "  font-size: 11px !important;",
+            "  font-weight: 700 !important;",
+            "  white-space: nowrap !important;",
+            "  overflow: hidden !important;",
+            "  text-overflow: ellipsis !important;",
+            "}",
+
+            ".xr-tile-dots {",
+            "  color: rgba(255, 255, 255, 0.85) !important;",
+            "  font-size: 12px !important;",
+            "  line-height: 1 !important;",
+            "  flex-shrink: 0 !important;",
+            "}",
+
             "#xr-participants-badge {",
             "  position: fixed !important;",
             "  top: 12px !important;",
             "  left: 12px !important;",
             "  z-index: 99997 !important;",
             "  padding: 6px 12px !important;",
-            "  border-radius: 10px !important;",
-            "  background: rgba(12, 16, 26, 0.88) !important;",
-            "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
+            "  border-radius: 8px !important;",
+            "  background: rgba(12, 16, 26, 0.9) !important;",
+            "  border: 1px solid rgba(255, 255, 255, 0.18) !important;",
             "  color: #ffffff !important;",
             "  font-family: system-ui, -apple-system, sans-serif !important;",
             "  font-size: 12.5px !important;",
             "  font-weight: 700 !important;",
-            "  pointer-events: none !important;",
-            "}",
-
-            "#xr-speaker-dock {",
-            "  position: fixed !important;",
-            "  left: 50% !important;",
-            "  bottom: 84px !important;",
-            "  transform: translateX(-50%) !important;",
-            "  z-index: 99998 !important;",
-            "}",
-
-            "#xr-speaker-btn {",
-            "  display: inline-flex !important;",
-            "  align-items: center !important;",
-            "  gap: 7px !important;",
-            "  padding: 9px 16px !important;",
-            "  border-radius: 999px !important;",
-            "  border: 1px solid rgba(255, 255, 255, 0.22) !important;",
-            "  background: rgba(16, 22, 36, 0.92) !important;",
-            "  color: #ffffff !important;",
-            "  font-family: system-ui, -apple-system, sans-serif !important;",
-            "  font-size: 13px !important;",
-            "  font-weight: 700 !important;",
-            "  cursor: pointer !important;",
-            "}",
-
-            "#xr-speaker-btn.is-on {",
-            "  background: #18e094 !important;",
-            "  color: #06110c !important;",
-            "  border-color: transparent !important;",
-            "}",
-
-            "#xr-call-toast {",
-            "  position: fixed !important;",
-            "  top: 56px !important;",
-            "  left: 50% !important;",
-            "  transform: translateX(-50%) !important;",
-            "  z-index: 100000 !important;",
-            "  padding: 7px 14px !important;",
-            "  border-radius: 999px !important;",
-            "  background: rgba(10, 14, 24, 0.94) !important;",
-            "  border: 1px solid rgba(24, 224, 148, 0.5) !important;",
-            "  color: #fff !important;",
-            "  font-family: system-ui, -apple-system, sans-serif !important;",
-            "  font-size: 12.5px !important;",
-            "  font-weight: 600 !important;",
             "  pointer-events: none !important;",
             "}"
         ].join("\n");
         (document.head || document.documentElement).appendChild(style);
-    }
-
-    function showToast(msg) {
-        var old = document.getElementById("xr-call-toast");
-        if (old) old.remove();
-        var toast = document.createElement("div");
-        toast.id = "xr-call-toast";
-        toast.textContent = msg;
-        (document.body || document.documentElement).appendChild(toast);
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-            var el = document.getElementById("xr-call-toast");
-            if (el) el.remove();
-        }, 1800);
-    }
-
-    function applyAudioRouting() {
-        var targetVol = isSpeakerOn ? 1.0 : 0.25;
-        document.querySelectorAll("audio, video").forEach(function (el) {
-            try {
-                if (!el.muted) el.volume = targetVol;
-            } catch (e) {}
-        });
-
-        try {
-            if (window.Android && typeof window.Android.setSpeakerphoneOn === "function") {
-                window.Android.setSpeakerphoneOn(isSpeakerOn);
-            } else if (window.AndroidInterface && typeof window.AndroidInterface.setSpeakerphoneOn === "function") {
-                window.AndroidInterface.setSpeakerphoneOn(isSpeakerOn);
-            }
-        } catch (e) {}
-    }
-
-    function syncSpeakerUI() {
-        var dock = document.getElementById("xr-speaker-dock");
-        if (!document.documentElement.classList.contains("xr-in-call")) {
-            if (dock) dock.remove();
-            return;
-        }
-        if (!dock) {
-            dock = document.createElement("div");
-            dock.id = "xr-speaker-dock";
-
-            var btn = document.createElement("button");
-            btn.id = "xr-speaker-btn";
-            btn.type = "button";
-            btn.addEventListener("click", function () {
-                isSpeakerOn = !isSpeakerOn;
-                applyAudioRouting();
-                syncSpeakerUI();
-                showToast(isSpeakerOn ? "Speaker ON" : "Earpiece Mode");
-            });
-
-            dock.appendChild(btn);
-            (document.body || document.documentElement).appendChild(dock);
-        }
-        var btn = document.getElementById("xr-speaker-btn");
-        if (btn) {
-            btn.textContent = isSpeakerOn ? "🔊 Speaker ON" : "🔈 Earpiece";
-            btn.classList.toggle("is-on", isSpeakerOn);
-        }
     }
 
     function syncParticipantsBadge(count) {
@@ -392,16 +315,45 @@
         var svgImg = tile.querySelector("svg image");
         if (svgImg) {
             var href = svgImg.getAttribute("xlink:href") || svgImg.getAttribute("href");
-            if (href && href.indexOf("emoji") === -1) return href;
+            if (href && href.indexOf("emoji") === -1 && href.indexOf("data:image/svg") === -1) return href;
+        }
+
+        var bgEls = tile.querySelectorAll('[style*="background-image"]');
+        for (var k = 0; k < bgEls.length; k++) {
+            if (bgEls[k].classList.contains("xr-bg-wallpaper")) continue;
+            var bg = bgEls[k].style.backgroundImage || window.getComputedStyle(bgEls[k]).backgroundImage;
+            if (bg && bg !== "none" && bg.indexOf("url(") !== -1) {
+                var match = bg.match(/url\(["']?(.*?)["']?\)/);
+                if (match && match[1] && match[1].indexOf("data:image/svg") === -1) return match[1];
+            }
         }
         return null;
+    }
+
+    function extractMemberName(tile, idx) {
+        var aria = (tile.getAttribute("aria-label") || "").trim();
+        if (aria.length > 1 && aria.length <= 40) return aria;
+
+        var img = tile.querySelector("img[alt]");
+        if (img) {
+            var alt = (img.getAttribute("alt") || "").trim();
+            if (alt && alt.toLowerCase() !== "profile picture") return alt;
+        }
+        return "Member " + (idx + 1);
     }
 
     function isIgnoredElement(el) {
         if (!el) return true;
         return !!el.closest(
-            '#xr-speaker-dock, #xr-participants-badge, #xr-call-toast, header, nav, [role="navigation"], [role="toolbar"], [aria-label*="Call controls" i], [contenteditable="true"]'
+            '#xr-participants-badge, header, nav, [role="navigation"], [role="toolbar"], [aria-label*="Call controls" i], [contenteditable="true"]'
         );
+    }
+
+    function clearInlinePcOverrides(el) {
+        if (!el || !el.style) return;
+        ["position", "top", "left", "right", "bottom", "transform", "width", "height", "max-width", "grid-column", "flex"].forEach(function (prop) {
+            el.style.removeProperty(prop);
+        });
     }
 
     function markPlaceholderSilhouettes(tile) {
@@ -414,6 +366,7 @@
     }
 
     function applyTileDecoration(tile, idx) {
+        clearInlinePcOverrides(tile);
         tile.classList.add("xr-call-tile");
         tile.setAttribute("data-xr-locked", "1");
         markPlaceholderSilhouettes(tile);
@@ -430,17 +383,31 @@
         var url = extractImageUrl(tile);
         if (url && wallpaperCache.get(bgDiv) !== url) {
             wallpaperCache.set(bgDiv, url);
+            bgDiv.style.background = "";
             bgDiv.style.backgroundImage = 'url("' + url + '")';
-        } else if (!url && !bgDiv.style.backgroundImage) {
+        } else if (!url && wallpaperCache.get(bgDiv) !== "fallback") {
+            wallpaperCache.set(bgDiv, "fallback");
+            bgDiv.style.backgroundImage = "none";
             bgDiv.style.background = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
         }
 
         tile.querySelectorAll("img").forEach(function (img) {
             if (isValidProfileImg(img)) img.classList.add("xr-avatar-ring");
         });
+
+        var footer = Array.prototype.find.call(tile.children, function (c) {
+            return c.classList && c.classList.contains("xr-tile-footer");
+        });
+        if (!footer) {
+            footer = document.createElement("div");
+            footer.className = "xr-tile-footer";
+            footer.innerHTML = '<span class="xr-tile-name"></span><span class="xr-tile-dots">⋮</span>';
+            tile.appendChild(footer);
+        }
+        var nameEl = footer.querySelector(".xr-tile-name");
+        if (nameEl) nameEl.textContent = extractMemberName(tile, idx);
     }
 
-    /* ভেতরে অন্য কোনো locked tile থাকলে ওই নোডকে কার্ড হিসেবে ধরা হবে না */
     function findParticipantTile(mediaEl, callRoot) {
         var lockedAncestor = mediaEl.closest('[data-xr-locked="1"]');
         if (lockedAncestor) return lockedAncestor;
@@ -464,6 +431,19 @@
         return candidate;
     }
 
+    function unwrapPcRowsBetween(gridParent, tiles) {
+        tiles.forEach(function (tile) {
+            var cur = tile.parentElement;
+            while (cur && cur !== gridParent && cur !== document.body) {
+                if (!isIgnoredElement(cur)) {
+                    clearInlinePcOverrides(cur);
+                    cur.classList.add("xr-pc-row-reset");
+                }
+                cur = cur.parentElement;
+            }
+        });
+    }
+
     function enhanceCallLayout() {
         if (isMutatingDom) return;
         isMutatingDom = true;
@@ -474,13 +454,11 @@
 
             if (!isCallScreenActive()) {
                 document.documentElement.classList.remove("xr-in-call");
-                syncSpeakerUI();
                 syncParticipantsBadge(0);
                 return;
             }
 
             document.documentElement.classList.add("xr-in-call");
-            applyAudioRouting();
 
             var callRoot = findCallRoot();
             if (!callRoot) return;
@@ -508,7 +486,6 @@
                 }
             }
 
-            /* সবচেয়ে বড় টাইল-সংখ্যাওয়ালা প্যারেন্টকেই মূল গ্রিড হিসেবে বেছে নেওয়া */
             var bestGrid = null;
             var bestTiles = null;
 
@@ -521,12 +498,13 @@
             });
 
             callRoot.querySelectorAll(".xr-call-grid-active").forEach(function (g) {
-                if (g !== bestGrid) g.classList.remove("xr-call-grid-active", "xr-single-tile");
+                if (g !== bestGrid) g.classList.remove("xr-call-grid-active");
             });
 
             if (bestGrid && bestTiles && bestTiles.size >= 1) {
+                clearInlinePcOverrides(bestGrid);
                 bestGrid.classList.add("xr-call-grid-active");
-                bestGrid.classList.toggle("xr-single-tile", bestTiles.size === 1);
+                unwrapPcRowsBetween(bestGrid, bestTiles);
 
                 var idx = 0;
                 bestTiles.forEach(function (tile) {
@@ -535,7 +513,6 @@
             }
 
             syncParticipantsBadge(allTiles.size);
-            syncSpeakerUI();
         } catch (e) {
             // কল স্ক্রিন ক্র্যাশ না করার জন্য নীরব ফলব্যাক
         } finally {
