@@ -9,7 +9,13 @@
     var toastTimer = null;
     var wallpaperCache = new WeakMap();
 
-    // ১. Desktop Site অন থাকলেও মোবাইল ভিউপোর্ট ও স্কেল লক করা
+    var FALLBACK_GRADIENTS = [
+        "linear-gradient(145deg, #16325b 0%, #091224 100%)",
+        "linear-gradient(145deg, #12453b 0%, #071916 100%)",
+        "linear-gradient(145deg, #3b1d5e 0%, #150924 100%)",
+        "linear-gradient(145deg, #4f2238 0%, #1c0a13 100%)"
+    ];
+
     function enforceMobileViewport() {
         var head = document.head || document.documentElement;
         if (!head) return;
@@ -27,7 +33,6 @@
         }
     }
 
-    // ২. ২-কলাম Android কল গ্রিড, ক্লিয়ার ব্যাকগ্রাউন্ড, টপ ব্যাজ ও Speaker বাটন CSS
     function injectStyles() {
         if (document.getElementById("xr-rocky-call-style")) return;
 
@@ -48,10 +53,8 @@
             "  margin: 0 !important;",
             "  padding: 0 !important;",
             "  zoom: 1 !important;",
-            "  -webkit-text-size-adjust: 100% !important;",
             "}",
 
-            /* Desktop Site-এর চওড়া ডায়ালগ/মেইন র‍্যাপার ভেঙে মোবাইল ফিট করা */
             "html.xr-in-call [role='main'],",
             "html.xr-in-call [role='dialog'] {",
             "  position: relative !important;",
@@ -66,22 +69,21 @@
             "  box-sizing: border-box !important;",
             "}",
 
-            /* পিসির আলাদা রো ভেঙে এক গ্রিডে আনা */
             "html.xr-in-call .xr-call-row-unwrap {",
             "  display: contents !important;",
             "  position: static !important;",
             "  transform: none !important;",
             "}",
 
-            /* ছবির মতো ঠিক ২-কলাম মোবাইল কল গ্রিড */
-            "html.xr-in-call .xr-call-grid-active {",
+            /* নেস্টেড গ্রিড প্রতিরোধ: শুধু বাইরের গ্রিড কন্টেইনারই গ্রিড হবে */
+            "html.xr-in-call .xr-call-grid-active:not(.xr-call-tile):not(.xr-call-tile *) {",
             "  position: relative !important;",
             "  inset: auto !important;",
             "  transform: none !important;",
             "  display: grid !important;",
             "  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;",
-            "  gap: 6px !important;",
-            "  padding: 54px 6px 132px 6px !important;",
+            "  gap: 8px !important;",
+            "  padding: 56px 8px 136px 8px !important;",
             "  margin: 0 auto !important;",
             "  width: 100% !important;",
             "  max-width: 100vw !important;",
@@ -97,7 +99,11 @@
             "  grid-template-columns: minmax(0, 1fr) !important;",
             "}",
 
-            /* প্রতিটি মেম্বারের কার্ড */
+            "html.xr-in-call .xr-call-grid-active:not(.xr-single-tile) > .xr-call-tile:last-child:nth-child(odd) {",
+            "  grid-column: 1 / -1 !important;",
+            "  aspect-ratio: 16 / 10 !important;",
+            "}",
+
             "html.xr-in-call .xr-call-tile {",
             "  position: relative !important;",
             "  inset: auto !important;",
@@ -108,7 +114,7 @@
             "  min-width: 0 !important;",
             "  aspect-ratio: 1 / 1.06 !important;",
             "  min-height: 164px !important;",
-            "  border-radius: 14px !important;",
+            "  border-radius: 16px !important;",
             "  overflow: hidden !important;",
             "  background-color: #0d121d !important;",
             "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
@@ -119,7 +125,19 @@
             "  box-sizing: border-box !important;",
             "}",
 
-            /* হাই-ক্লিয়ারিটি ব্যাকগ্রাউন্ড ওয়ালপেপার (অতিরিক্ত ব্লার/ঘোলাটে ভাব ছাড়া) */
+            /* কার্ডের ভেতরের সাব-র‍্যাপারগুলো গ্রিড/ওভারল্যাপ তৈরি করা থেকে বিরত রাখা */
+            "html.xr-in-call .xr-call-tile .xr-call-grid-active {",
+            "  display: flex !important;",
+            "  padding: 0 !important;",
+            "  margin: 0 !important;",
+            "  min-height: 0 !important;",
+            "  grid-template-columns: none !important;",
+            "}",
+
+            "html.xr-in-call .xr-call-tile svg.xr-placeholder-silhouette {",
+            "  display: none !important;",
+            "}",
+
             ".xr-bg-wallpaper {",
             "  position: absolute !important;",
             "  inset: 0 !important;",
@@ -129,9 +147,7 @@
             "  background-position: center center !important;",
             "  background-repeat: no-repeat !important;",
             "  image-rendering: -webkit-optimize-contrast !important;",
-            "  image-rendering: crisp-edges !important;",
-            "  filter: brightness(0.95) contrast(1.06) saturate(1.08) !important;",
-            "  transform: translateZ(0) scale(1.01) !important;",
+            "  filter: brightness(0.92) contrast(1.06) saturate(1.1) !important;",
             "  z-index: 0 !important;",
             "  pointer-events: none !important;",
             "}",
@@ -140,7 +156,7 @@
             "  content: '' !important;",
             "  position: absolute !important;",
             "  inset: 0 !important;",
-            "  background: linear-gradient(to top, rgba(3, 6, 12, 0.82) 0%, rgba(3, 6, 12, 0.12) 45%, rgba(3, 6, 12, 0.18) 100%) !important;",
+            "  background: linear-gradient(to top, rgba(3, 6, 12, 0.85) 0%, rgba(3, 6, 12, 0.14) 48%, rgba(3, 6, 12, 0.2) 100%) !important;",
             "}",
 
             "html.xr-in-call .xr-call-tile > *:not(.xr-bg-wallpaper) {",
@@ -164,7 +180,6 @@
             "  animation: xrRingPulse 2.6s ease-in-out infinite !important;",
             "}",
 
-            /* উপরের বাম কোণে Participants কাউন্টার ব্যাজ */
             "#xr-participants-badge {",
             "  position: fixed !important;",
             "  top: 12px !important;",
@@ -172,7 +187,7 @@
             "  z-index: 99997 !important;",
             "  padding: 6px 12px !important;",
             "  border-radius: 10px !important;",
-            "  background: rgba(12, 16, 26, 0.86) !important;",
+            "  background: rgba(12, 16, 26, 0.88) !important;",
             "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
             "  color: #ffffff !important;",
             "  font-family: system-ui, -apple-system, sans-serif !important;",
@@ -181,16 +196,12 @@
             "  pointer-events: none !important;",
             "}",
 
-            /* নিচের কন্ট্রোল বারের ঠিক ওপরে Speaker বাটন */
             "#xr-speaker-dock {",
             "  position: fixed !important;",
             "  left: 50% !important;",
             "  bottom: 84px !important;",
             "  transform: translateX(-50%) !important;",
             "  z-index: 99998 !important;",
-            "  display: flex !important;",
-            "  align-items: center !important;",
-            "  gap: 8px !important;",
             "}",
 
             "#xr-speaker-btn {",
@@ -206,7 +217,6 @@
             "  font-size: 13px !important;",
             "  font-weight: 700 !important;",
             "  cursor: pointer !important;",
-            "  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55) !important;",
             "}",
 
             "#xr-speaker-btn.is-on {",
@@ -249,15 +259,13 @@
         }, 1800);
     }
 
-    // ৩. কলের অডিও রাউটিং (Android WebView ব্রিজ + setSinkId + ভলিউম ফলব্যাক)
     function applyAudioRouting() {
-        var mediaEls = document.querySelectorAll("audio, video");
         var targetVol = isSpeakerOn ? 1.0 : 0.25;
-        for (var i = 0; i < mediaEls.length; i++) {
+        document.querySelectorAll("audio, video").forEach(function (el) {
             try {
-                if (!mediaEls[i].muted) mediaEls[i].volume = targetVol;
+                if (!el.muted) el.volume = targetVol;
             } catch (e) {}
-        }
+        });
 
         try {
             if (window.Android && typeof window.Android.setSpeakerphoneOn === "function") {
@@ -266,38 +274,14 @@
                 window.AndroidInterface.setSpeakerphoneOn(isSpeakerOn);
             }
         } catch (e) {}
-
-        if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === "function") {
-            navigator.mediaDevices.enumerateDevices().then(function (devices) {
-                var outputs = devices.filter(function (d) { return d.kind === "audiooutput"; });
-                if (outputs.length < 2) return;
-
-                var chosen = outputs.find(function (d) {
-                    var lbl = (d.label || "").toLowerCase();
-                    return isSpeakerOn
-                        ? lbl.indexOf("speaker") !== -1
-                        : (lbl.indexOf("earpiece") !== -1 || lbl.indexOf("phone") !== -1 || lbl.indexOf("communications") !== -1);
-                }) || (isSpeakerOn ? outputs[outputs.length - 1] : outputs[0]);
-
-                if (chosen && chosen.deviceId) {
-                    document.querySelectorAll("audio, video").forEach(function (el) {
-                        if (typeof el.setSinkId === "function") {
-                            el.setSinkId(chosen.deviceId).catch(function () {});
-                        }
-                    });
-                }
-            }).catch(function () {});
-        }
     }
 
     function syncSpeakerUI() {
+        var dock = document.getElementById("xr-speaker-dock");
         if (!document.documentElement.classList.contains("xr-in-call")) {
-            var dock = document.getElementById("xr-speaker-dock");
             if (dock) dock.remove();
             return;
         }
-
-        var dock = document.getElementById("xr-speaker-dock");
         if (!dock) {
             dock = document.createElement("div");
             dock.id = "xr-speaker-dock";
@@ -315,7 +299,6 @@
             dock.appendChild(btn);
             (document.body || document.documentElement).appendChild(dock);
         }
-
         var btn = document.getElementById("xr-speaker-btn");
         if (btn) {
             btn.textContent = isSpeakerOn ? "🔊 Speaker ON" : "🔈 Earpiece";
@@ -324,12 +307,11 @@
     }
 
     function syncParticipantsBadge(count) {
+        var badge = document.getElementById("xr-participants-badge");
         if (!document.documentElement.classList.contains("xr-in-call")) {
-            var badge = document.getElementById("xr-participants-badge");
             if (badge) badge.remove();
             return;
         }
-        var badge = document.getElementById("xr-participants-badge");
         if (!badge) {
             badge = document.createElement("div");
             badge.id = "xr-participants-badge";
@@ -338,7 +320,6 @@
         badge.textContent = count > 0 ? (count + " participants") : "Group Call";
     }
 
-    // ৪. কল স্ক্রিন শনাক্তকরণ
     function isCallScreenActive() {
         var href = (window.location.href || "").toLowerCase();
         if (href.indexOf("/groupcall") !== -1 || href.indexOf("/videocall") !== -1 || href.indexOf("call_id=") !== -1) {
@@ -369,7 +350,6 @@
         return document.querySelector('[role="main"]') || document.body;
     }
 
-    // ৫. সবচেয়ে ভালো মানের ছবি (srcset / বড় naturalWidth) বের করা
     function pickBestImgUrl(img) {
         if (!img) return null;
         if (img.srcset) {
@@ -398,7 +378,6 @@
         var imgs = tile.querySelectorAll("img");
         var bestUrl = null;
         var bestArea = -1;
-
         for (var i = 0; i < imgs.length; i++) {
             if (!isValidProfileImg(imgs[i])) continue;
             var rect = imgs[i].getBoundingClientRect();
@@ -425,13 +404,23 @@
         );
     }
 
-    function applyTileDecoration(tile) {
+    function markPlaceholderSilhouettes(tile) {
+        tile.querySelectorAll("svg").forEach(function (svg) {
+            if (svg.classList.contains("xr-avatar-ring")) return;
+            if (!svg.querySelector("image")) {
+                svg.classList.add("xr-placeholder-silhouette");
+            }
+        });
+    }
+
+    function applyTileDecoration(tile, idx) {
         tile.classList.add("xr-call-tile");
+        tile.setAttribute("data-xr-locked", "1");
+        markPlaceholderSilhouettes(tile);
 
         var bgDiv = Array.prototype.find.call(tile.children, function (c) {
             return c.classList && c.classList.contains("xr-bg-wallpaper");
         });
-
         if (!bgDiv) {
             bgDiv = document.createElement("div");
             bgDiv.className = "xr-bg-wallpaper";
@@ -443,7 +432,7 @@
             wallpaperCache.set(bgDiv, url);
             bgDiv.style.backgroundImage = 'url("' + url + '")';
         } else if (!url && !bgDiv.style.backgroundImage) {
-            bgDiv.style.background = "linear-gradient(145deg, #1b2842 0%, #090d16 100%)";
+            bgDiv.style.background = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
         }
 
         tile.querySelectorAll("img").forEach(function (img) {
@@ -451,12 +440,18 @@
         });
     }
 
+    /* ভেতরে অন্য কোনো locked tile থাকলে ওই নোডকে কার্ড হিসেবে ধরা হবে না */
     function findParticipantTile(mediaEl, callRoot) {
+        var lockedAncestor = mediaEl.closest('[data-xr-locked="1"]');
+        if (lockedAncestor) return lockedAncestor;
+
         var candidate = null;
         var current = mediaEl.parentElement;
 
         for (var step = 0; step < 7 && current && current !== callRoot; step++) {
             if (isIgnoredElement(current)) break;
+            if (current.querySelector('[data-xr-locked="1"]')) break;
+
             var rect = current.getBoundingClientRect();
             if (rect.width >= 75 && rect.height >= 75) {
                 var validImgs = Array.prototype.filter.call(current.querySelectorAll("img"), isValidProfileImg).length;
@@ -469,7 +464,6 @@
         return candidate;
     }
 
-    // ৬. মূল কল লেআউট সাজানো
     function enhanceCallLayout() {
         if (isMutatingDom) return;
         isMutatingDom = true;
@@ -491,18 +485,19 @@
             var callRoot = findCallRoot();
             if (!callRoot) return;
 
-            var mediaEls = callRoot.querySelectorAll('img[src*="fbcdn"], img[alt], video, svg image');
+            var mediaEls = callRoot.querySelectorAll('img[src*="fbcdn"], img[alt], video, svg image, svg');
             var parentMap = new Map();
             var allTiles = new Set();
 
             for (var i = 0; i < mediaEls.length; i++) {
                 var el = mediaEls[i];
                 if (isIgnoredElement(el)) continue;
-                if (el.tagName === "IMG" && !isValidProfileImg(el)) continue;
 
                 var targetEl = el.tagName.toLowerCase() === "image" ? (el.closest("svg") || el) : el;
+                if (targetEl.tagName.toLowerCase() === "img" && !isValidProfileImg(targetEl)) continue;
+
                 var rect = targetEl.getBoundingClientRect();
-                if (rect.width < 26 || rect.height < 26) continue;
+                if (rect.width < 28 || rect.height < 28) continue;
 
                 var tile = findParticipantTile(targetEl, callRoot);
                 if (tile && tile.parentElement && !isIgnoredElement(tile)) {
@@ -513,35 +508,31 @@
                 }
             }
 
-            var rowsByGrand = new Map();
+            /* সবচেয়ে বড় টাইল-সংখ্যাওয়ালা প্যারেন্টকেই মূল গ্রিড হিসেবে বেছে নেওয়া */
+            var bestGrid = null;
+            var bestTiles = null;
+
             parentMap.forEach(function (tilesSet, parent) {
-                var gp = parent.parentElement;
-                if (gp && gp !== callRoot) {
-                    if (!rowsByGrand.has(gp)) rowsByGrand.set(gp, []);
-                    rowsByGrand.get(gp).push({ parent: parent, tiles: tilesSet });
+                if (parent.closest('[data-xr-locked="1"]')) return;
+                if (!bestTiles || tilesSet.size > bestTiles.size) {
+                    bestGrid = parent;
+                    bestTiles = tilesSet;
                 }
             });
 
-            rowsByGrand.forEach(function (rows, gp) {
-                if (rows.length >= 2) {
-                    gp.classList.add("xr-call-grid-active");
-                    gp.classList.remove("xr-single-tile");
-                    rows.forEach(function (r) {
-                        r.parent.classList.remove("xr-call-grid-active");
-                        r.parent.classList.add("xr-call-row-unwrap");
-                        r.tiles.forEach(applyTileDecoration);
-                    });
-                }
+            callRoot.querySelectorAll(".xr-call-grid-active").forEach(function (g) {
+                if (g !== bestGrid) g.classList.remove("xr-call-grid-active", "xr-single-tile");
             });
 
-            parentMap.forEach(function (tilesSet, gridParent) {
-                if (gridParent.classList.contains("xr-call-row-unwrap")) return;
-                if (tilesSet.size >= 1) {
-                    gridParent.classList.add("xr-call-grid-active");
-                    gridParent.classList.toggle("xr-single-tile", tilesSet.size === 1);
-                    tilesSet.forEach(applyTileDecoration);
-                }
-            });
+            if (bestGrid && bestTiles && bestTiles.size >= 1) {
+                bestGrid.classList.add("xr-call-grid-active");
+                bestGrid.classList.toggle("xr-single-tile", bestTiles.size === 1);
+
+                var idx = 0;
+                bestTiles.forEach(function (tile) {
+                    applyTileDecoration(tile, idx++);
+                });
+            }
 
             syncParticipantsBadge(allTiles.size);
             syncSpeakerUI();
